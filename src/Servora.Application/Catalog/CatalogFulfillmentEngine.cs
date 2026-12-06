@@ -26,6 +26,7 @@ public sealed class CatalogFulfillmentEngine(
 {
     private const int MaxItemsPerRequest = 100;
     private const int MaxTasksPerItem = 50;
+    private const int MaxRollUpAttempts = 5;
 
     /// <summary>Starts fulfilment of a requested item: creates its catalog tasks and moves it to <c>InFulfillment</c>.</summary>
     /// <param name="requestItemId">The requested item identifier.</param>
@@ -111,23 +112,58 @@ public sealed class CatalogFulfillmentEngine(
         await RecomputeRequestAsync(requestId, cancellationToken);
     }
 
-    /// <summary>Rolls the task states of a requested item up to the item (and its request).</summary>
+    /// <summary>
+    /// Rolls the task states of a requested item up to the item (and its request). The request service and the record
+    /// event handler roll up the same change concurrently; whoever loses reloads and finds the work already done.
+    /// </summary>
     /// <param name="requestItemId">The requested item identifier.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>The new item state when it changed; otherwise <see langword="null"/>.</returns>
-    public async Task<RequestItemState?> RecomputeItemAsync(Guid requestItemId, CancellationToken cancellationToken = default)
+    public Task<RequestItemState?> RecomputeItemAsync(Guid requestItemId, CancellationToken cancellationToken = default) =>
+        RetryOnConflictAsync(() => RecomputeItemCoreAsync(requestItemId, cancellationToken));
+
+    /// <summary>Recalculates the state of a request from its requested items (safe to run concurrently).</summary>
+    /// <param name="requestId">The request identifier.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>The request state.</returns>
+    public Task<RequestState?> RecomputeRequestAsync(Guid requestId, CancellationToken cancellationToken = default) =>
+        RetryOnConflictAsync(() => RecomputeRequestCoreAsync(requestId, cancellationToken));
+
+    private static async Task<T> RetryOnConflictAsync<T>(Func<Task<T>> rollUp)
+    {
+        for (var attempt = 1; ; attempt++)
+        {
+            try
+            {
+                return await rollUp();
+            }
+            catch (DbUpdateConcurrencyException) when (attempt < MaxRollUpAttempts)
+            {
+                // Another writer changed the record after it was loaded; reload it and calculate the state again.
+            }
+        }
+    }
+
+    private async Task<RequestItemState?> RecomputeItemCoreAsync(Guid requestItemId, CancellationToken cancellationToken)
     {
         Guid requestId;
         RequestItemState? newState;
         await using (var db = await dbFactory.CreateDbContextAsync(cancellationToken))
         {
             var item = await db.Set<RequestItem>().FirstOrDefaultAsync(r => r.Id == requestItemId, cancellationToken);
-            if (item is null || item.State != RequestItemState.InFulfillment)
+            if (item is null || (item.State != RequestItemState.InFulfillment && !RequestStateCalculator.IsFinal(item.State)))
             {
                 return null;
             }
 
             requestId = item.RequestId;
+            if (RequestStateCalculator.IsFinal(item.State))
+            {
+                // Already rolled up by another writer, which may not have reached the request yet.
+                await RecomputeRequestAsync(requestId, cancellationToken);
+                return null;
+            }
+
             var states = await db.Set<CatalogTask>().Where(t => t.RequestItemId == requestItemId).Select(t => t.State).Take(MaxTasksPerItem).ToListAsync(cancellationToken);
             newState = RequestStateCalculator.ItemStateFromTasks(states);
             if (newState is null)
@@ -144,11 +180,7 @@ public sealed class CatalogFulfillmentEngine(
         return newState;
     }
 
-    /// <summary>Recalculates the state of a request from its requested items.</summary>
-    /// <param name="requestId">The request identifier.</param>
-    /// <param name="cancellationToken">The cancellation token.</param>
-    /// <returns>The request state.</returns>
-    public async Task<RequestState?> RecomputeRequestAsync(Guid requestId, CancellationToken cancellationToken = default)
+    private async Task<RequestState?> RecomputeRequestCoreAsync(Guid requestId, CancellationToken cancellationToken)
     {
         await using var db = await dbFactory.CreateDbContextAsync(cancellationToken);
         var request = await db.Set<Request>().FirstOrDefaultAsync(r => r.Id == requestId, cancellationToken);

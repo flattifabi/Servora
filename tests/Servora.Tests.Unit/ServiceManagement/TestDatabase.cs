@@ -1,5 +1,6 @@
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using Servora.Application.Common;
 using Servora.Infrastructure.Persistence;
 
@@ -16,10 +17,13 @@ public sealed class TestDatabase : IAppDbContextFactory, IDisposable
     {
         _connection = new SqliteConnection("Data Source=:memory:");
         _connection.Open();
-        _options = new DbContextOptionsBuilder<ServoraDbContext>().UseSqlite(_connection).Options;
+        _options = new DbContextOptionsBuilder<ServoraDbContext>().UseSqlite(_connection).AddInterceptors(new BeforeSaveInterceptor(this)).Options;
         using var db = new ServoraDbContext(_options);
         db.Database.EnsureCreated();
     }
+
+    /// <summary>Gets or sets a callback that runs before a context saves (to simulate a concurrent writer).</summary>
+    public Func<DbContext, Task>? BeforeSave { get; set; }
 
     /// <inheritdoc />
     public IAppDbContext CreateDbContext() => new ServoraDbContext(_options);
@@ -29,4 +33,17 @@ public sealed class TestDatabase : IAppDbContextFactory, IDisposable
 
     /// <inheritdoc />
     public void Dispose() => _connection.Dispose();
+
+    private sealed class BeforeSaveInterceptor(TestDatabase database) : SaveChangesInterceptor
+    {
+        public override async ValueTask<InterceptionResult<int>> SavingChangesAsync(DbContextEventData eventData, InterceptionResult<int> result, CancellationToken cancellationToken = default)
+        {
+            if (database.BeforeSave is { } callback && eventData.Context is { } context)
+            {
+                await callback(context);
+            }
+
+            return result;
+        }
+    }
 }

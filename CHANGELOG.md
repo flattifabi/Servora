@@ -5,6 +5,12 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+- Closing the last catalog task no longer shows an error although the request was completed (the page and the
+  background roll-up updated the same record at the same time).
+- AI assistant: current Claude models work again (no `temperature`, thinking blocks are kept between tool calls), the
+  Anthropic preset no longer uses a retired model, and empty answers are explained.
+
 ### Changed
 - A new installation starts with only the administrator and reference data. Sample data is an option in the setup
   wizard (off by default) or the setting `Servora:SeedDemoData`.
