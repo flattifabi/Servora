@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Servora: self-hosted IT service management</title>
+  <meta name="description" content="Incidents, requests, changes, knowledge and assets in one web app that runs on your own Windows server. Free and open source.">
+  <meta name="theme-color" content="#173b2d">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Servora: self-hosted IT service management">
+  <meta property="og:description" content="Incidents, requests, changes, knowledge and assets in one web app that runs on your own Windows server. Free and open source.">
+  <meta property="og:url" content="https://flattifabi.github.io/Servora/">
+  <meta property="og:image" content="https://flattifabi.github.io/Servora/img/social.jpg">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="canonical" href="https://flattifabi.github.io/Servora/">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="bar">
+  <div class="wrap bar-inner">
+    <a class="logo" href="#top" aria-label="Servora home">
+      <svg viewBox="0 0 64 64" width="30" height="30" aria-hidden="true">
+        <path d="M32 11 51 21.8 32 32.5 13 21.8Z" fill="#fff"/>
+        <path d="M13 33.2 32 44l19-10.8M13 44.6 32 55.4l19-10.8" fill="none" stroke="#fff" stroke-opacity=".72" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      Servora
+    </a>
+    <nav aria-label="Main">
+      <a href="#modules">Modules</a>
+      <a href="#install">Install</a>
+      <a class="wide-only" href="https://github.com/flattifabi/Servora/tree/main/docs/operations">Docs</a>
+      <a href="https://github.com/flattifabi/Servora">GitHub</a>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
+  <section class="hero" id="top">
+    <div class="wrap hero-text">
+      <h1>The service desk that runs on your own server.</h1>
+      <div>
+      <p class="lead">Servora brings incidents, requests, changes, knowledge and assets into one web app. One download, one Windows service, no licence fees.</p>
+      <div class="actions">
+        <a class="btn btn-solid" data-download href="https://github.com/flattifabi/Servora/releases">Download for Windows</a>
+        <a class="btn btn-line" href="#install">See how to install it</a>
+      </div>
+      <p class="note" data-release>Free and open source under the MIT licence. Currently in beta.</p>
+      </div>
+    </div>
+
+    <div class="wrap demo">
+      <div class="demo-controls">
+        <div class="segment" role="group" aria-label="View">
+          <button type="button" data-view="my-work" aria-pressed="true">Agent workspace</button>
+          <button type="button" data-view="portal" aria-pressed="false">Employee portal</button>
+        </div>
+        <div class="swatches" role="group" aria-label="Brand colour">
+          <span>Your brand colour</span>
+          <button type="button" data-tone="forest" data-color="#1b4535" aria-pressed="true" aria-label="Forest green"></button>
+          <button type="button" data-tone="ocean" data-color="#1d4e89" aria-pressed="false" aria-label="Ocean blue"></button>
+          <button type="button" data-tone="plum" data-color="#6b2d5c" aria-pressed="false" aria-label="Plum"></button>
+          <button type="button" data-tone="brick" data-color="#9a3412" aria-pressed="false" aria-label="Brick red"></button>
+        </div>
+      </div>
+      <img class="screen" id="screen" src="img/my-work-forest.webp" width="1600" height="1000" alt="Servora agent workspace with open incidents, priorities and recent activity">
+      <p class="caption">Set one accent colour, a logo and a name in the settings. The whole product follows, including the portal and the sign-in page.</p>
+    </div>
+  </section>
+
+  <section class="wrap looks">
+    <h2>From the first report to the root cause</h2>
+
+    <article class="look look-wide">
+      <div>
+        <h3>See what an outage touches</h3>
+        <p>The service map draws the path from a business service down to servers, databases and network devices. Switch the direction to see what else is affected before you restart anything.</p>
+      </div>
+      <img class="screen" src="img/service-map.webp" width="1580" height="660" loading="lazy" alt="Service map showing how an online shop depends on applications, servers and storage">
+    </article>
+
+    <div class="look-pair">
+      <article class="look">
+        <img class="screen" src="img/incident.webp" width="1400" height="933" loading="lazy" alt="A resolved priority 1 incident with its state, summary and classification">
+        <h3>Work an incident in one place</h3>
+        <p>State, caller, SLA timers, affected systems, work notes and linked problems sit on one record.</p>
+      </article>
+      <article class="look">
+        <img class="screen" src="img/flow-designer.webp" width="1330" height="887" loading="lazy" alt="Flow Designer with a schedule trigger, a REST call and a log step">
+        <h3>Automate it without code</h3>
+        <p>Start a flow from a record change, a schedule or a webhook. Add approvals, conditions, emails and REST calls.</p>
+      </article>
+    </div>
+  </section>
+
+  <section class="modules" id="modules">
+    <div class="wrap">
+      <h2>Everything is in the one download</h2>
+      <p class="sub">No editions and no paid add-ons. Roles decide who sees which module.</p>
+      <dl class="module-list">
+        <div><dt>Service management</dt><dd>Incidents, problems, changes with CAB approval, requests, a service catalog with prices and order forms, and SLAs.</dd></div>
+        <div><dt>Self-service portal</dt><dd>Employees order services, report issues, search articles and follow their own requests.</dd></div>
+        <div><dt>Knowledge</dt><dd>Articles with drafts, review, versions and feedback, linked to the systems they describe.</dd></div>
+        <div><dt>CMDB and assets</dt><dd>Configuration items with your own classes and attributes, dependencies, and the asset lifecycle.</dd></div>
+        <div><dt>Automation</dt><dd>Flow Designer, schedules, webhooks, REST data sources with an allow list, and import sets.</dd></div>
+        <div><dt>Platform studio</dt><dd>Your own tables and fields, business rules, SLA definitions and notifications, all in the browser.</dd></div>
+        <div><dt>Identity</dt><dd>Local accounts, LDAP and Active Directory, Windows single sign-on, and permissions by role and group.</dd></div>
+        <div><dt>API and AI</dt><dd>REST API with scoped keys, an MCP server, and an assistant that works with Claude, OpenAI, Azure OpenAI or a local model.</dd></div>
+        <div><dt>Operations</dt><dd>Scheduled backups with restore, a live log viewer, a tamper-evident audit log, health checks and reports.</dd></div>
+      </dl>
+    </div>
+  </section>
+
+  <section class="wrap install" id="install">
+    <h2>Install it in four steps</h2>
+    <div class="install-grid">
+      <ol class="steps">
+        <li>
+          <h3>Download the installer</h3>
+          <p>Get <code>ServoraSetup-…-win-x64.exe</code> from <a data-download href="https://github.com/flattifabi/Servora/releases">GitHub Releases</a>. Nothing else is needed, .NET is included.</p>
+        </li>
+        <li>
+          <h3>Run it as administrator</h3>
+          <p>Choose <b>Install</b>, then confirm the folder, the port and the firewall rule. Servora starts as a Windows service.</p>
+        </li>
+        <li>
+          <h3>Finish the setup wizard</h3>
+          <p>It opens in your browser. Pick the database, then set your company name and colour. Switch on sample data if you only want to look around.</p>
+        </li>
+        <li>
+          <h3>Sign in</h3>
+          <p>Use <code>admin</code> / <code>admin</code>. Servora asks for a new password straight away.</p>
+        </li>
+      </ol>
+
+      <div class="side">
+        <figure class="terminal">
+          <figcaption>Or install it unattended</figcaption>
+          <pre><code><span># Defaults: port 5080, no firewall rule</span>
+.\ServoraSetup.exe install --silent
+
+<span># Other port and folder, open the firewall</span>
+.\ServoraSetup.exe install --silent `
+  --port 8080 --install-dir "D:\Servora" --firewall
+
+<span># Later: backup, update, roll back if it fails</span>
+.\ServoraSetup.exe update --silent</code></pre>
+        </figure>
+        <table>
+          <caption>What you need</caption>
+          <tbody>
+            <tr><th scope="row">System</th><td>Windows Server 2016 or later, Windows 10 or 11, 64-bit</td></tr>
+            <tr><th scope="row">Disk</th><td>About 400 MB plus your data</td></tr>
+            <tr><th scope="row">Database</th><td>SQLite (included), SQL Server or PostgreSQL</td></tr>
+            <tr><th scope="row">Network</th><td>One free port, 5080 by default</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="beta">
+      <h3>Servora is still a beta</h3>
+      <p>Use it on your internal network for now, not on the open internet. The installer is not code-signed yet, so Windows may warn you on the first start. Compare the file with <code>SHA256SUMS.txt</code> from the release before you continue.</p>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap foot">
+    <p><b>Servora</b><br>Open source, MIT licence</p>
+    <nav aria-label="Documentation">
+      <a href="https://github.com/flattifabi/Servora/blob/main/docs/operations/installation.md">Installation guide</a>
+      <a href="https://github.com/flattifabi/Servora/blob/main/docs/operations/upgrade.md">Updating</a>
+      <a href="https://github.com/flattifabi/Servora/blob/main/docs/operations/backup-restore.md">Backup and restore</a>
+      <a href="https://github.com/flattifabi/Servora/blob/main/docs/operations/configuration.md">Configuration and HTTPS</a>
+      <a href="https://github.com/flattifabi/Servora/blob/main/docs/operations/troubleshooting.md">Troubleshooting</a>
+      <a href="https://github.com/flattifabi/Servora/issues">Report a problem</a>
+    </nav>
+  </div>
+</footer>
+<script src="site.js"></script>
+</body>
+</html>
