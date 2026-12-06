@@ -1,12 +1,13 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using System.Text.RegularExpressions;
 using Servora.Application.Ai;
 using Servora.Application.Mcp;
 
 namespace Servora.Infrastructure.Ai;
 
 /// <summary>Request / response mapping of the Anthropic Messages API.</summary>
-public static class AnthropicWireFormat
+public static partial class AnthropicWireFormat
 {
     /// <summary>The API version header value.</summary>
     public const string ApiVersion = "2023-06-01";
@@ -40,6 +41,14 @@ public static class AnthropicWireFormat
                 case AiChatRole.User:
                     Append("user", new JsonObject { ["type"] = "text", ["text"] = string.IsNullOrEmpty(message.Content) ? "(empty)" : message.Content });
                     break;
+                case AiChatRole.Assistant when message.ProviderContent is { Count: > 0 } original:
+                    // Thinking blocks must come back unchanged and in order while a tool loop is running.
+                    foreach (var block in original.OfType<JsonObject>())
+                    {
+                        Append("assistant", block.DeepClone());
+                    }
+
+                    break;
                 case AiChatRole.Assistant:
                     if (!string.IsNullOrEmpty(message.Content))
                     {
@@ -64,8 +73,12 @@ public static class AnthropicWireFormat
             ["model"] = connection.Model,
             ["max_tokens"] = Math.Min(request.MaxTokens ?? connection.MaxTokens, connection.MaxTokens),
             ["messages"] = messages,
-            ["temperature"] = Math.Clamp(connection.Temperature, 0, 1),
         };
+        if (AcceptsTemperature(connection.Model))
+        {
+            body["temperature"] = Math.Clamp(connection.Temperature, 0, 1);
+        }
+
         if (!string.IsNullOrWhiteSpace(request.SystemPrompt))
         {
             body["system"] = request.SystemPrompt;
@@ -79,10 +92,35 @@ public static class AnthropicWireFormat
                 ["description"] = t.Description,
                 ["input_schema"] = t.Parameters.DeepClone(),
             }).ToArray());
+            if (!request.AllowToolCalls)
+            {
+                body["tool_choice"] = new JsonObject { ["type"] = "none" };
+            }
         }
 
         return body;
     }
+
+    /// <summary>
+    /// Returns whether a model accepts a custom temperature. Claude 4.7 and later reject the parameter with HTTP 400, so it
+    /// is sent only to the older models known to support it; unknown and future models get the provider default.
+    /// </summary>
+    /// <param name="model">The model identifier.</param>
+    /// <returns><see langword="true"/> when the temperature may be sent.</returns>
+    public static bool AcceptsTemperature(string? model) => model is not null && TemperatureModels().IsMatch(model);
+
+    /// <summary>Explains a response that contains neither text nor tool calls.</summary>
+    /// <param name="response">The response.</param>
+    /// <returns>The message, or <see langword="null"/> when the response is usable.</returns>
+    public static string? ExplainEmptyAnswer(AiChatResponse response) =>
+        response.ToolCalls.Count > 0 || !string.IsNullOrWhiteSpace(response.Content)
+            ? null
+            : response.FinishReason switch
+            {
+                "max_tokens" => "The model used all output tokens before it answered. Increase 'Max output tokens' of the AI provider (for example to 16000).",
+                "refusal" => "The model declined to answer this request.",
+                _ => null,
+            };
 
     /// <summary>Parses a response body.</summary>
     /// <param name="root">The response JSON.</param>
@@ -116,6 +154,13 @@ public static class AnthropicWireFormat
             toolCalls,
             root["stop_reason"] is JsonValue s && s.GetValueKind() == JsonValueKind.String ? s.GetValue<string>() : null,
             OpenAiWireFormat.ReadInt(usage?["input_tokens"]),
-            OpenAiWireFormat.ReadInt(usage?["output_tokens"]));
+            OpenAiWireFormat.ReadInt(usage?["output_tokens"]))
+        {
+            ProviderContent = blocks,
+        };
     }
+
+    // Claude 3.x and Claude 4.0 to 4.6, with or without a date suffix (claude-sonnet-4-20250514, claude-haiku-4-5).
+    [GeneratedRegex(@"^claude-(3-|(opus|sonnet|haiku)-4(-[0-6])?(-\d{8}|-latest)?$)", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex TemperatureModels();
 }

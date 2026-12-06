@@ -62,7 +62,7 @@ public static class OpenAiWireFormat
             body["temperature"] = connection.Temperature;
         }
 
-        if (request.Tools.Count > 0)
+        if (request.Tools.Count > 0 && request.AllowToolCalls)
         {
             body["tools"] = new JsonArray(request.Tools.Select(t => (JsonNode)new JsonObject
             {

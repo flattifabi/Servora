@@ -201,7 +201,7 @@ public sealed class AiConfigurationService(
             {
                 SystemPrompt = "You are a connectivity test. Follow the instruction exactly.",
                 Messages = [AiChatMessage.User("Reply with the single word: OK")],
-                MaxTokens = 16,
+                MaxTokens = 1024, // Models that always think need room before the one-word answer.
             },
             cancellationToken);
         stopwatch.Stop();

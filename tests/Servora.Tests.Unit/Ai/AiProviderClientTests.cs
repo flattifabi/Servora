@@ -114,6 +114,67 @@ public sealed class AiProviderClientTests
         Assert.NotNull(body["tools"]![0]!["input_schema"]);
     }
 
+    [Theory]
+    [InlineData("claude-opus-5-5", false)]
+    [InlineData("claude-sonnet-5", false)]
+    [InlineData("claude-haiku-5-5", false)]
+    [InlineData("claude-fable-5-2", false)]
+    [InlineData("claude-opus-4-7", false)]
+    [InlineData("claude-opus-4-8", false)]
+    [InlineData("some-future-model", false)]
+    [InlineData("claude-opus-4-6", true)]
+    [InlineData("claude-haiku-4-5", true)]
+    [InlineData("claude-sonnet-4-5-20250929", true)]
+    [InlineData("claude-sonnet-4-20250514", true)]
+    [InlineData("claude-3-5-haiku-20241022", true)]
+    public void Anthropic_SendsTheTemperatureOnlyToModelsThatAcceptIt(string model, bool expected)
+    {
+        var body = AnthropicWireFormat.BuildBody(Connection(AiProviderKind.Anthropic, "https://api.anthropic.com") with { Model = model }, s_request);
+
+        Assert.Equal(expected, body.ContainsKey("temperature"));
+    }
+
+    [Fact]
+    public void Anthropic_ReturnsThinkingBlocksUnchangedInAToolLoop()
+    {
+        const string content = """[{"type":"thinking","thinking":"","signature":"sig"},{"type":"tool_use","id":"toolu_1","name":"search_records","input":{"table":"incident"}}]""";
+        var response = AnthropicWireFormat.Parse(JsonNode.Parse($$"""{ "content": {{content}}, "stop_reason": "tool_use" }""")!)!;
+        var request = s_request with
+        {
+            Messages = [AiChatMessage.User("Hi"), AiChatMessage.FromResponse(response), AiChatMessage.ToolResult(response.ToolCalls[0], "[]")],
+            AllowToolCalls = false,
+        };
+
+        var body = AnthropicWireFormat.BuildBody(Connection(AiProviderKind.Anthropic, "https://api.anthropic.com"), request);
+
+        Assert.Equal(content, body["messages"]![1]!["content"]!.ToJsonString());
+        Assert.Equal("toolu_1", body["messages"]![2]!["content"]![0]!["tool_use_id"]!.GetValue<string>());
+        Assert.Single(body["tools"]!.AsArray());
+        Assert.Equal("none", body["tool_choice"]!["type"]!.GetValue<string>());
+    }
+
+    [Theory]
+    [InlineData("max_tokens", "Max output tokens")]
+    [InlineData("refusal", "declined")]
+    public async Task Anthropic_ExplainsAnswersWithoutText(string stopReason, string expected)
+    {
+        var answer = $$"""{ "content": [ { "type": "thinking", "thinking": "", "signature": "sig" } ], "stop_reason": "{{stopReason}}" }""";
+        var client = new AnthropicClient(Transport(new StubHttpHandler(HttpStatusCode.OK, answer)));
+
+        var result = await client.CompleteAsync(Connection(AiProviderKind.Anthropic, "https://api.anthropic.com"), s_request, CancellationToken.None);
+
+        Assert.False(result.Succeeded);
+        Assert.Contains(expected, result.Error);
+    }
+
+    [Fact]
+    public void OpenAiCompatible_OmitsToolsWhenToolCallsAreNotAllowed()
+    {
+        var body = OpenAiWireFormat.BuildBody(Connection(AiProviderKind.OpenAiCompatible, "http://localhost:1234/v1"), s_request with { AllowToolCalls = false }, includeModel: true, useMaxCompletionTokens: false);
+
+        Assert.False(body.ContainsKey("tools"));
+    }
+
     [Fact]
     public async Task AzureOpenAi_AddressesTheDeploymentWithApiKeyHeader()
     {

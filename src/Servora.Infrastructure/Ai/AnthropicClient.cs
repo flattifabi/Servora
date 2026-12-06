@@ -41,8 +41,13 @@ public sealed class AnthropicClient(AiHttpTransport transport) : IAiProviderClie
             return Result<AiChatResponse>.From(response);
         }
 
-        return AnthropicWireFormat.Parse(response.Value!) is { } parsed
-            ? Result<AiChatResponse>.Success(parsed)
-            : Result<AiChatResponse>.Failure("The provider response has an unexpected format.");
+        if (AnthropicWireFormat.Parse(response.Value!) is not { } parsed)
+        {
+            return Result<AiChatResponse>.Failure("The provider response has an unexpected format.");
+        }
+
+        return AnthropicWireFormat.ExplainEmptyAnswer(parsed) is { } problem
+            ? Result<AiChatResponse>.Failure(problem)
+            : Result<AiChatResponse>.Success(parsed);
     }
 }

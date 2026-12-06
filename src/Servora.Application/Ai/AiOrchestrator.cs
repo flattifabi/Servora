@@ -140,7 +140,7 @@ public sealed class AiOrchestrator(
                 return Result<string>.Success(response.Value.Content);
             }
 
-            messages.Add(AiChatMessage.Assistant(response.Value.Content, response.Value.ToolCalls));
+            messages.Add(AiChatMessage.FromResponse(response.Value));
             foreach (var call in response.Value.ToolCalls)
             {
                 var agent = call.Name.StartsWith(DelegatePrefix, StringComparison.Ordinal)
@@ -158,8 +158,8 @@ public sealed class AiOrchestrator(
             }
         }
 
-        // Rounds exhausted: ask for a final answer without tools.
-        var final = await chat.CompleteAsync(request.Connection, new AiChatRequest { SystemPrompt = system, Messages = messages }, cancellationToken);
+        // Rounds exhausted: ask for a final answer without further tool calls.
+        var final = await chat.CompleteAsync(request.Connection, new AiChatRequest { SystemPrompt = system, Messages = messages, Tools = tools, AllowToolCalls = false }, cancellationToken);
         if (!final.Succeeded)
         {
             return Result<string>.From(final);
@@ -243,7 +243,7 @@ public sealed class AiOrchestrator(
                 return Result<string>.Success(response.Value.Content);
             }
 
-            messages.Add(AiChatMessage.Assistant(response.Value.Content, response.Value.ToolCalls));
+            messages.Add(AiChatMessage.FromResponse(response.Value));
             foreach (var call in response.Value.ToolCalls)
             {
                 var tool = tools.FirstOrDefault(t => t.Name == call.Name);
@@ -254,7 +254,7 @@ public sealed class AiOrchestrator(
             }
         }
 
-        var final = await chat.CompleteAsync(connection, new AiChatRequest { SystemPrompt = system, Messages = messages }, cancellationToken);
+        var final = await chat.CompleteAsync(connection, new AiChatRequest { SystemPrompt = system, Messages = messages, Tools = definitions, AllowToolCalls = false }, cancellationToken);
         if (!final.Succeeded)
         {
             return Result<string>.From(final);
